@@ -24,7 +24,6 @@ base_path = (
     else os.path.dirname(os.path.abspath(__file__))
 )
 
-
 def is_already_running():
     """检查程序是否已经运行"""
     current_pid = os.getpid()
@@ -46,7 +45,6 @@ def is_already_running():
             pass
     return False
 
-
 if is_already_running():
     print("程序已经在运行中！")
     sys.exit(1)
@@ -67,13 +65,11 @@ MAX_LOG_BUFFER_SIZE = 1024 * 1024
 
 logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
-
 def load_config():
     """加载配置文件"""
     global config
     config.read(config_path, encoding="utf-8")
     return config
-
 
 def init_config_vars():
     """初始化配置变量"""
@@ -85,13 +81,11 @@ def init_config_vars():
     CHECK_INTERVAL = int(config["CAMPUS_NET"]["CHECK_INTERVAL"])
     DETECT_URL = config["CAMPUS_NET"]["DETECT_URL"]
     LOGIN_BASE_URL = config["CAMPUS_NET"]["LOGIN_BASE_URL"]
-
     NOT_LOGGED_FLAG = config["DETECT_FLAG"]["NOT_LOGGED"]
     LOGGED_SUCCESS_FLAG = config["DETECT_FLAG"]["LOGGED_SUCCESS"]
     LOGIN_SUCCESS_FLAG = config["DETECT_FLAG"]["LOGIN_SUCCESS"]
 
     AUTOSTART = config.getboolean("SYSTEM", "AUTOSTART")
-
 
 def reload_config_if_needed():
     """如果配置文件有更新则重新加载"""
@@ -109,17 +103,14 @@ def reload_config_if_needed():
         logger.warning(f"检查配置文件修改时间失败: {str(e)}")
     return False
 
-
 load_config()
 init_config_vars()
 
 log_file = config["CAMPUS_NET"]["LOG_FILE"]
 LOG_FILE = os.path.join(base_path, log_file)
 
-
 class WebLogHandler(logging.Handler):
     """自定义日志处理器，限制缓冲区大小"""
-
     def emit(self, record):
         msg = self.format(record) + "\n"
         current_size = log_buffer.tell()
@@ -132,7 +123,6 @@ class WebLogHandler(logging.Handler):
             log_buffer.write(new_content)
         log_buffer.write(msg)
         log_buffer.seek(0, 2)
-
 
 file_handler = RotatingFileHandler(
     LOG_FILE,
@@ -152,7 +142,6 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-
 def create_session():
     """创建HTTP会话（保持Cookie）"""
     session = requests.Session()
@@ -163,7 +152,6 @@ def create_session():
         }
     )
     return session
-
 
 def check_login_status(session):
     """检测登录状态：返回True（已登录）/False（未登录）"""
@@ -191,7 +179,6 @@ def check_login_status(session):
     except RequestException as e:
         logger.error(f"状态检测异常：{str(e)}")
         return False
-
 
 def login(session):
     """执行登录：返回登录结果"""
@@ -226,7 +213,6 @@ def login(session):
         logger.error(f"登录异常：{str(e)}")
         return False
 
-
 def set_autostart(enable):
     """设置开机自启状态"""
     try:
@@ -259,7 +245,6 @@ def set_autostart(enable):
         logger.error(f"设置开机自启失败: {str(e)}")
         return False
 
-
 def init_system_config():
     """初始化系统配置"""
     if not config.has_section("SYSTEM"):
@@ -273,9 +258,7 @@ def init_system_config():
     else:
         set_autostart(config.getboolean("SYSTEM", "AUTOSTART"))
 
-
 init_system_config()
-
 
 def main_loop():
     """主循环，在独立线程中运行"""
@@ -306,12 +289,10 @@ def main_loop():
 
         session_last_used = time.time()
 
-
 @app.route("/")
 def index():
     """前端页面"""
     return render_template("index.html")
-
 
 @app.route("/get_config")
 def get_config():
@@ -332,7 +313,6 @@ def get_config():
         }
     )
 
-
 @app.route("/clear_logs")
 def clear_logs():
     """清空日志缓冲区和日志文件"""
@@ -346,7 +326,6 @@ def clear_logs():
     except Exception as e:
         logger.error(f"清空日志失败: {str(e)}")
         return jsonify({"status": "error", "message": f"清空失败: {str(e)}"})
-
 
 @app.route("/save_config", methods=["POST"])
 def save_config():
@@ -389,14 +368,12 @@ def save_config():
         logger.error(f"保存配置失败: {str(e)}")
         return jsonify({"status": "error", "message": f"保存失败: {str(e)}"})
 
-
 @app.route("/get_logs")
 def get_logs():
     """获取日志内容"""
     log_buffer.seek(0)
     logs = log_buffer.read()
     return jsonify({"logs": logs})
-
 
 @app.route("/get_status")
 def get_status():
@@ -412,7 +389,6 @@ def get_status():
             "autostart": AUTOSTART,
         }
     )
-
 
 @app.route("/shutdown", methods=["POST"])
 def shutdown():
@@ -433,13 +409,11 @@ def shutdown():
         logger.error(f"关闭程序时出错: {str(e)}")
         return jsonify({"status": "error", "message": f"关闭失败: {str(e)}"})
 
-
 def show_web_interface():
     """打开浏览器显示Web界面"""
     import webbrowser
 
     webbrowser.open("http://127.0.0.1:5000")
-
 
 def stop_program(icon, item):
     """停止程序并退出"""
@@ -448,7 +422,6 @@ def stop_program(icon, item):
     flask_stop_event.set()
     icon.stop()
     logger.info("程序已退出")
-
 
 def create_tray_icon():
     """创建系统托盘图标和菜单"""
@@ -462,7 +435,6 @@ def create_tray_icon():
 
     icon = Icon("校园网自动登录", image, "校园网自动登录", menu)
     return icon
-
 
 def run_flask():
     """在线程中启动Flask服务"""
@@ -486,7 +458,6 @@ def run_flask():
     flask_stop_event.wait()
     server.shutdown()
     flask_thread.join()
-
 
 if __name__ == "__main__":
     try:
